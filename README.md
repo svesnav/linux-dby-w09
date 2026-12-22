@@ -38,8 +38,9 @@ Huawei's ABL boots a header v2 `boot` image and loads its ramdisk from the
 separate `ramdisk` partition. Two bootloader rules shape the images:
 
 - The DTBO entry ABL applies must fill **`/rootparam`** the way the stock
-  board overlay does (`dby-w09-rootparam.dtso`); any other DTBO sends the
-  tablet straight back to fastboot.
+  board overlays do (`dby-w09-rootparam.dtso`, compiled for all 9 `DBY-W09`
+  board revisions by `build_dtbos.py`); any other DTBO sends the tablet
+  straight back to fastboot.
 - `fastboot boot` (RAM boot) is refused, so tests flash the partitions.
 
 The kernel is built with everything the early boot needs, and the
@@ -134,7 +135,7 @@ copy); pull requests always use GitHub's runners.
 | Path | Contents |
 | --- | --- |
 | `sm8250-huawei-dby-w09.dts` | board device tree |
-| `dby-w09-rootparam.dtso` | the DTBO entry ABL accepts |
+| `dby-w09-rootparam.dtso`, `build_dtbos.py` | the `/rootparam` DTBO template and all 9 `DBY-W09` board revisions ABL accepts |
 | `panel/` | DSI panel and RT8555 backlight drivers, tree installer; `gen_panel_cmds.py` regenerates the init sequence from the tablet's own device tree |
 | `touch/huawei-thp-lite.c` | touch/pen bridge for Huawei's userspace daemon |
 | `power/` | fuel gauge driver, PMIC/charger device tree, `README.md` |

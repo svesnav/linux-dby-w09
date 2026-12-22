@@ -51,7 +51,7 @@ python3 "$repo_dir/tools/mkbootimg.py" \
 
 cp "$kbuild/arch/arm64/boot/Image.gz" "$dir/Image.gz"
 cp "$kbuild/arch/arm64/boot/dts/qcom/sm8250-huawei-dby-w09.dtb" "$dir/"
-python3 "$repo_dir/pack_dtbo.py" "$kbuild/dby-w09-board.dtbo" "$dir/dtbo.img"
+python3 "$repo_dir/pack_dtbo.py" "$kbuild/dby-w09-dtbo" "$dir/dtbo.img"
 cp "$repo_dir/boot-cmdline.txt" "$dir/cmdline.txt"
 cp "$modules" "$dir/linux-modules.tar.gz"
 echo "$release" > "$dir/release.txt"

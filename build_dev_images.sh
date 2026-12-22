@@ -65,9 +65,9 @@ python3 "$repo_dir/repack_boot.py" \
     --dtb "$dtb" \
     --cmdline "$cmdline" --output "$out/linux-70-boot.img"
 
-# DTBO partition: one overlay for board 0x206a that fills /rootparam.
+# DTBO partition: overlays for all DBY-W09 board revisions (VA..VI) filling /rootparam.
 python3 "$repo_dir/pack_dtbo.py" \
-    "$kbuild/dby-w09-board.dtbo" "$out/linux-70-dtbo.img"
+    "$kbuild/dby-w09-dtbo" "$out/linux-70-dtbo.img"
 
 cp "$kbuild/.config" "$out/linux-70.config"
 cp "$kbuild/arch/arm64/boot/Image.gz" "$out/linux-70-Image.gz"

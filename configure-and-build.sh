@@ -150,9 +150,10 @@ done
 
 make "${make_args[@]}" DTC_FLAGS=-@ -j"${JOBS:-28}" \
     Image.gz qcom/sm8250-huawei-dby-w09.dtb
-dtc -@ -I dts -O dtb -o "$output_dir/dby-w09-board.dtbo" \
-    "$repo_dir/dby-w09-rootparam.dtso"
+python3 "$repo_dir/build_dtbos.py" "$repo_dir/dby-w09-rootparam.dtso" \
+    "$output_dir/dby-w09-dtbo" --compat-copy "$output_dir/dby-w09-board.dtbo"
 
 sha256sum "$output_dir/arch/arm64/boot/Image.gz" \
     "$output_dir/arch/arm64/boot/dts/qcom/sm8250-huawei-dby-w09.dtb" \
-    "$output_dir/dby-w09-board.dtbo"
+    "$output_dir/dby-w09-board.dtbo" \
+    "$output_dir"/dby-w09-dtbo/*.dtbo
