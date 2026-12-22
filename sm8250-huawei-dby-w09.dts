@@ -6,9 +6,10 @@
  * the stock HarmonyOS 4.2 device tree (extracted/merged.dts).  The structure
  * follows sm8250-xiaomi-elish-common.dtsi, the closest upstream board (same
  * SoC, PMICs, 1600x2560 dual-DSI NT36523 panel and splash buffer address).
- * The panel chain (lcd_kit_debussy_110_20d_10p9_qcom) is: VCI = PM8150L L11,
- * IOVCC = load switch on GPIO 6, VSP/VSN = TPS65132 (GPIO 11/12), reset
- * GPIO 38, RT8555 backlight (enable GPIO 10), both on QUP i2c11.
+ * The panel chain (lcd_kit_debussy_110_20d_10p9_qcom / 190_20d) is:
+ * VCI = PM8150L L11, IOVCC = load switch on GPIO 6, VSP/VSN = TPS65132
+ * (GPIO 11/12), reset GPIO 38, RT8555 (0x31) or LP8556 (0x2c) backlight
+ * (enable GPIO 10), both on QUP i2c11.
  * Touch, wireless, DSPs, speakers and microphones are described below;
  * USB-C/DP wiring is in dby-w09-typec.dtsi. Pen is not yet implemented.
  */
@@ -909,6 +910,7 @@
 	clock-frequency = <400000>;
 	status = "okay";
 
+	/* Backlight IC on i2c11: RT8555 (0x31) or LP8556 (0x2c, hw_lp855x). */
 	backlight: backlight@31 {
 		compatible = "richtek,rt8555";
 		reg = <0x31>;

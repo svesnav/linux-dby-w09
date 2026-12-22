@@ -41,6 +41,7 @@
 #include <linux/poll.h>
 #include <linux/slab.h>
 #include <linux/spi/spi.h>
+#include <linux/string.h>
 #include <linux/uaccess.h>
 #include <linux/wait.h>
 
@@ -984,6 +985,36 @@ static int thp_pen_register(struct thp *t)
 	return input_register_device(pen);
 }
 
+static const char *thp_bootarg_chip_info(void)
+{
+	static const struct {
+		const char *panel;
+		const char *chip_info;
+	} variants[] = {
+		{ "lcd_kit_debussy_190_20d", "W2599Z1300" },
+		{ "lcd_kit_debussy_290_20d", "W2599Z2700" },
+		{ "lcd_kit_debussy_110_a09", "W259AX1100" },
+	};
+	struct device_node *chosen;
+	const char *bootargs;
+	const char *match = NULL;
+	int i;
+
+	chosen = of_find_node_by_path("/chosen");
+	if (!chosen)
+		return NULL;
+	if (!of_property_read_string(chosen, "bootargs", &bootargs)) {
+		for (i = 0; i < ARRAY_SIZE(variants); i++) {
+			if (strstr(bootargs, variants[i].panel)) {
+				match = variants[i].chip_info;
+				break;
+			}
+		}
+	}
+	of_node_put(chosen);
+	return match;
+}
+
 static int thp_probe(struct spi_device *spi)
 {
 	struct device *dev = &spi->dev;
@@ -1008,7 +1039,9 @@ static int thp_probe(struct spi_device *spi)
 	mutex_init(&t->nvt_cmd_lock);
 	t->nvt_pen_cmd = of_property_read_bool(dev->of_node, "huawei,send-pen-status-to-fw");
 
-	if (of_property_read_string(dev->of_node, "huawei,chip-info", &t->chip_info))
+	t->chip_info = thp_bootarg_chip_info();
+	if (!t->chip_info &&
+	    of_property_read_string(dev->of_node, "huawei,chip-info", &t->chip_info))
 		return dev_err_probe(dev, -EINVAL, "huawei,chip-info missing\n");
 	t->magnification = 8;
 	of_property_read_u32(dev->of_node, "huawei,finger-magnification", &t->magnification);
