@@ -38,6 +38,8 @@ python3 "$repo_dir/usb/vg27a-native-modes.py" "$source_dir"
 python3 "$repo_dir/camera/ov13b10-of.py" "$source_dir"
 # Front camera sensor: streaming start, mode changes on 4 lanes.
 python3 "$repo_dir/camera/hi846-fixes.py" "$source_dir"
+# Multi-revision camera detector and extra sensor drivers (S5K3L6, OV13855, GC8054, SC800CS).
+python3 "$repo_dir/camera/install_into_tree.py" "$source_dir"
 # Video decoder: end of stream as HarmonyOS's firmware expects it.
 python3 "$repo_dir/video/venus-eos-null.py" "$source_dir"
 # TDM group device setup in q6afe (snd-q6afe.ko), as the downstream driver.
@@ -101,9 +103,10 @@ extra_modules+=(LEDS_QCOM_FLASH)
 # RTC: rtc-pm8xxx only accepts RTC_SET_TIME when it has an SDAM nvmem cell
 # for the offset; the PM8150 offers one at 0xb100 (power/power.dtsi).
 extra_modules+=(NVMEM_SPMI_SDAM)
-# Cameras: camera clocks, CCI (sensor I2C), CAMSS and the two sensors.
-extra_modules+=(SM_CAMCC_8250 I2C_QCOM_CCI VIDEO_QCOM_CAMSS VIDEO_OV13B10 VIDEO_HI846
-    VIDEO_DW9714)
+# Cameras: camera clocks, CCI (sensor I2C), CAMSS, detector and all DBY-W09 sensors.
+extra_modules+=(SM_CAMCC_8250 I2C_QCOM_CCI VIDEO_QCOM_CAMSS
+    VIDEO_MATEPAD_CAM_DETECT VIDEO_OV13B10 VIDEO_OV13855 VIDEO_S5K3L6
+    VIDEO_HI846 VIDEO_GC8054 VIDEO_SC800CS VIDEO_DW9714)
 # defconfig targets every arm64 board. Only Qualcomm stays: switching off the
 # other SoC platforms drops their drivers too; the rest are PCIe, server and
 # network drivers this tablet has no hardware for (about 1300 -> 800 modules).
