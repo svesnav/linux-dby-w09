@@ -84,7 +84,8 @@ static const struct cam_candidate front_candidates[] = {
 		.ep_prop = "front-hi846-21-ep",
 		.addr = 0x21,
 		.id_reg = 0x0f16,
-		.id_val = 0x0846,
+		/* hi846.c: 0x0f16 is ID_L (0x46), 0x0f17 is ID_H (0x08). */
+		.id_val = 0x4608,
 		.id_mask = 0xffff,
 		.lanes = 2,
 	},
@@ -95,7 +96,8 @@ static const struct cam_candidate front_candidates[] = {
 		.ep_prop = "front-hi846-20-ep",
 		.addr = 0x20,
 		.id_reg = 0x0f16,
-		.id_val = 0x0846,
+		/* hi846.c: 0x0f16 is ID_L (0x46), 0x0f17 is ID_H (0x08). */
+		.id_val = 0x4608,
 		.id_mask = 0xffff,
 		.lanes = 2,
 	},
@@ -257,11 +259,16 @@ probe_slot(struct device *dev, const char *slot, struct i2c_adapter *adap,
 		int id_ret;
 
 		id_ret = read_id16(adap, cands[i].addr, cands[i].id_reg, &id);
-		if (!id_ret && (id & cands[i].id_mask) == cands[i].id_val) {
-			dev_info(dev, "%s: detected %s (addr 0x%02x, id 0x%04x)\n",
-				 slot, cands[i].name, cands[i].addr, id);
-			found = &cands[i];
-			break;
+		if (!id_ret) {
+			if ((id & cands[i].id_mask) == cands[i].id_val) {
+				dev_info(dev, "%s: detected %s (addr 0x%02x, id 0x%04x)\n",
+					 slot, cands[i].name, cands[i].addr, id);
+				found = &cands[i];
+				break;
+			}
+			dev_info(dev, "%s: %s (addr 0x%02x, reg 0x%04x) answered 0x%04x (expected 0x%04x)\n",
+				 slot, cands[i].name, cands[i].addr,
+				 cands[i].id_reg, id, cands[i].id_val);
 		}
 	}
 
@@ -300,9 +307,12 @@ static int apply_slot(struct device *dev, struct of_changeset *ocs,
 	port_np = of_get_parent(csiphy_ep);
 
 	if (!found) {
-		ret = ocs_set_status(ocs, csiphy_ep, "disabled");
-		if (!ret && port_np)
-			ret = ocs_set_status(ocs, port_np, "disabled");
+		/*
+		 * fwnode_graph_for_each_endpoint() ignores status="disabled",
+		 * so detach the unconnected endpoint to keep camss from
+		 * failing with -ENOTCONN (-107).
+		 */
+		ret = of_changeset_detach_node(ocs, csiphy_ep);
 		of_node_put(port_np);
 		of_node_put(csiphy_ep);
 		return ret;
@@ -332,34 +342,6 @@ static int apply_slot(struct device *dev, struct of_changeset *ocs,
 	of_node_put(port_np);
 	of_node_put(csiphy_ep);
 	return ret;
-}
-
-static int register_sensor_client(struct device *dev, struct i2c_adapter *adap,
-				  const struct cam_candidate *found)
-{
-	struct i2c_board_info info = { };
-	struct device_node *sensor_np;
-	struct i2c_client *client;
-
-	if (!found)
-		return 0;
-
-	sensor_np = of_parse_phandle(dev->of_node, found->phandle_prop, 0);
-	if (!sensor_np)
-		return -ENODEV;
-
-	strscpy(info.type, found->modalias, sizeof(info.type));
-	info.addr = found->addr;
-	info.fwnode = of_fwnode_handle(sensor_np);
-
-	client = i2c_new_client_device(adap, &info);
-	if (IS_ERR(client)) {
-		dev_err(dev, "failed to create i2c client for %s: %ld\n",
-			found->name, PTR_ERR(client));
-		of_node_put(sensor_np);
-		return PTR_ERR(client);
-	}
-	return 0;
 }
 
 static int matepad_cam_detect_probe(struct platform_device *pdev)
@@ -446,9 +428,10 @@ static int matepad_cam_detect_probe(struct platform_device *pdev)
 		goto out_ocs_destroy;
 	}
 
-	register_sensor_client(dev, rear_adap, rear);
-	register_sensor_client(dev, front_adap, front);
-
+	/*
+	 * Setting status="okay" via of_changeset_apply() triggers
+	 * of_i2c_notify(), which registers the I2C client(s) automatically.
+	 */
 	camss_pdev = of_find_device_by_node(camss_np);
 	if (camss_pdev) {
 		put_device(&camss_pdev->dev);
